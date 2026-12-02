@@ -45,6 +45,14 @@ class PlannerTest(unittest.TestCase):
         self.assertIn("请检查输入", render({"day": "2026-02-30"}))
         self.assertIn("&lt;张&gt;", render({"people": "<张> |"}))
 
+    def test_partial_attendance_result(self):
+        changes = DEMO.replace("小林 |", "小林 | 12:00-12:30")
+        page = render({"people": changes, "duration": "120"})
+        self.assertIn("最多可到场 · 2/3", page)
+        self.assertIn("选 11:30 开始，13:30 结束", page)
+        self.assertIn("可全程参加：小周、小陈", page)
+        self.assertIn("可在 15:00 至 16:00 之间开始", page)
+
     def test_against_brute_force(self):
         rng = random.Random(2026)
         for case in range(1000):
