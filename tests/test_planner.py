@@ -1,5 +1,10 @@
+from pathlib import Path
 import random
+import socket
+import subprocess
+import sys
 import unittest
+from urllib.request import urlopen
 
 from app import DEMO, render
 from planner import Option, best_starts, longest_common_gap, minute, parse_people
@@ -73,6 +78,26 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(parse_people(raw), {"甲": [(570, 600), (720, 780)], "乙": []})
         with self.assertRaises(ValueError):
             parse_people("甲 | ，")
+
+    def test_chinese_input_method_characters(self):
+        for dash in "－−〜到":
+            with self.subTest(dash=dash):
+                self.assertEqual(parse_people(f"甲 | 9：00{dash}10:00"), {"甲": [(540, 600)]})
+        self.assertIn("全员可参加", render({"start": "9：00", "end": " 18:00 "}))
+
+    def test_idle_connection_does_not_block(self):
+        root = Path(__file__).resolve().parent.parent
+        with subprocess.Popen([sys.executable, str(root / "app.py"), "--no-browser"],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              text=True) as process:
+            try:
+                url = process.stdout.readline().split()[1]
+                port = int(url.rstrip("/").rsplit(":", 1)[1])
+                with socket.create_connection(("127.0.0.1", port)):
+                    with urlopen(url, timeout=5) as response:
+                        self.assertEqual(response.status, 200)
+            finally:
+                process.kill()
 
     def test_against_brute_force(self):
         rng = random.Random(2026)

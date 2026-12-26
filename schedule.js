@@ -33,9 +33,9 @@ function ask(title, fields, onSave) {
         return input;
     });
     byId("dialog-error").textContent = "";
-    dialog.querySelector("form").onsubmit = event => {
+    dialog.querySelector("form").onsubmit = async event => {
         event.preventDefault();
-        const error = onSave(...inputs.map(input => input.value.trim()));
+        const error = await onSave(...inputs.map(input => input.value.trim()));
         if (error) byId("dialog-error").textContent = error;
         else dialog.close();
     };
@@ -119,11 +119,29 @@ function ready() {
     return false;
 }
 
+// Parse on the server first: a typo must not replace the existing members.
+async function check(value) {
+    const body = new URLSearchParams(new FormData(query));
+    body.set("people", value);
+    try {
+        const response = await fetch("/", {method: "POST", body});
+        if (!response.ok) return "日程未能提交，请检查内容是否过长。";
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        if (JSON.parse(page.getElementById("data").dataset.state).people) return;
+        return page.querySelector("#results [role=alert]").textContent;
+    } catch {
+        return "无法连接本机程序，请确认终端窗口仍在运行。";
+    }
+}
+
 function bulkEditor(text) {
     const prompt = "每人一行，格式为 姓名 | 09:00-10:00。只写姓名和 | 表示全天有空。保存会替换全部成员。";
-    ask("预览并替换日程", [[prompt, "textarea", text]], value => {
+    ask("预览并替换日程", [[prompt, "textarea", text]], async value => {
         if (!value) return "请填写日程。";
         if (!query.checkValidity()) return "请先取消并检查活动日期与时长。";
+        const error = await check(value);
+        if (error) return error;
+        if (!dialog.open) return;
         raw.value = value;
         useRaw = true;
         query.requestSubmit();

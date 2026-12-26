@@ -5,6 +5,7 @@ import re
 
 
 def minute(value):
+    value = value.strip().replace("：", ":")
     if not re.fullmatch(r"(?:[01]?\d|2[0-3]):[0-5]\d|24:00", value):
         raise ValueError(f"时间 {value!r} 无效，请使用 HH:MM。")
     hour, minutes = map(int, value.split(":"))
@@ -25,7 +26,7 @@ def parse_people(raw):
         if not name or not sep or name in people:
             raise ValueError(f"第 {number} 行需要唯一姓名和分隔符 |。")
         busy = []
-        times = re.sub(r"\s*[-–—~～至]\s*", "-", times.replace("：", ":"))
+        times = re.sub(r"\s*[-－–—−~～〜至到]\s*", "-", times.replace("：", ":"))
         for token in re.split(r"[,，、;；\s]+", times.strip()):
             if not token:
                 continue

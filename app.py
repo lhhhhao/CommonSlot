@@ -3,7 +3,7 @@ import argparse
 import json
 from datetime import date
 from html import escape
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from string import Template
 from urllib.parse import parse_qs
@@ -116,7 +116,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
-    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+    # One thread per connection, so an idle connection cannot block the page.
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
         print(f"CommonSlot  {url}   Ctrl+C to stop", flush=True)
         if not args.no_browser:
